@@ -19,6 +19,7 @@ import { deserializePartitionContext, PARTITION_CONTEXT_SIZE, type PartitionCont
 import { type Id } from "../identifier.utils.js";
 import { type ValueOf, reverseRecord } from "../../type.utils.js";
 import { toDate } from "../serialize.utils.js";
+import { writeUInt32LE } from "../number.utils.js";
 import { DeserializeError } from "../error.utils.js";
 import { serializeGetOffset, type Consumer } from "../offset/offset.utils.js";
 import { deserializeHeaders, type ParsedHeaderEntry } from "./header.utils.js";
@@ -169,7 +170,7 @@ export const serializePollMessages = (
   const b = Buffer.allocUnsafe(14);
   b.writeUInt8(pollingStrategy.kind, 0);
   b.writeBigUInt64LE(pollingStrategy.value, 1);
-  b.writeUInt32LE(count, 9);
+  writeUInt32LE(b, count, 9);
   b.writeUInt8(!!autocommit ? 1 : 0, 13);
 
   return Buffer.concat([

@@ -15,6 +15,8 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import { MAX_U32 } from '../constant.js';
+
 /**
  * Converts a boolean value to a 1-byte Buffer.
  *
@@ -100,14 +102,34 @@ export const uint16ToBuf = (v: number) => {
 }
 
 /**
+ * Validates that `v` is an unsigned 32-bit integer and writes it little-endian
+ * into `target` at `offset`.
+ *
+ * `Buffer.prototype.writeUInt32LE` writes `0` for `NaN` and truncates
+ * fractional numbers instead of throwing.
+ *
+ * @param target - Buffer to write into
+ * @param v - Unsigned 32-bit integer value (0 to 4,294,967,295)
+ * @param offset - Byte offset in `target`
+ * @returns Byte offset immediately after the written value
+ * @throws RangeError if `v` is not an integer between 0 and `MAX_U32`
+ */
+export const writeUInt32LE = (target: Buffer, v: number, offset = 0): number => {
+  if (!Number.isInteger(v) || v < 0 || v > MAX_U32)
+    throw new RangeError(`Expected an integer between 0 and ${MAX_U32}, got ${v}`);
+  return target.writeUInt32LE(v, offset);
+};
+
+/**
  * Converts a 32-bit unsigned integer to a 4-byte Buffer in little-endian format.
  *
  * @param v - Unsigned integer value (0 to 4,294,967,295)
  * @returns Buffer containing the value in little-endian byte order
+ * @throws RangeError if `v` is not an integer between 0 and `MAX_U32`
  */
 export const uint32ToBuf = (v: number) => {
   const b = Buffer.allocUnsafe(4);
-  b.writeUInt32LE(v);
+  writeUInt32LE(b, v);
   return b;
 }
 

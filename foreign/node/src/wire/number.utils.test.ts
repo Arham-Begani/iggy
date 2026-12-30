@@ -17,7 +17,23 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { u128LEBufToBigint, u128ToBuf } from "./number.utils.js";
+import { MAX_U32 } from "../constant.js";
+import { u128LEBufToBigint, u128ToBuf, uint32ToBuf, writeUInt32LE } from "./number.utils.js";
+import { serializePartitionParams } from "./partition/partition.utils.js";
+import { serializePartitionRoute } from "./partition/partition-route.js";
+import {
+  Consumer,
+  serializeDeleteOffset,
+  serializeGetOffset,
+  serializeStoreOffset,
+} from "./offset/offset.utils.js";
+import { serializeIdentifier } from "./identifier.utils.js";
+import { Partitioning, serializePartitioning } from "./message/partitioning.utils.js";
+import { GET_CLIENT } from "./client/get-client.command.js";
+import { CREATE_TOPIC } from "./topic/create-topic.command.js";
+import { PollingStrategy, serializePollMessages } from "./message/poll.utils.js";
+import { FETCH_MESSAGES } from "./message/fetch-messages.command.js";
+import { serializeBatchHeader } from "./message/iggy-header.utils.js";
 
 const MAX_U128 = (1n << 128n) - 1n;
 const hex = (v: bigint) => u128ToBuf(v).toString("hex");
@@ -76,4 +92,89 @@ describe("u128LEBufToBigint", () => {
     assert.deepEqual(input, before);
     assert.equal(u128LEBufToBigint(input), id);
   });
+});
+
+describe("writeUInt32LE and uint32ToBuf", () => {
+  const invalidU32 = [Number.NaN, 0.9, 1.5, 2.9, -1, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, MAX_U32 + 1];
+
+  it("writes valid u32 boundaries little-endian and returns the next offset", () => {
+    const buf = Buffer.alloc(6);
+    assert.equal(writeUInt32LE(buf, 0, 2), 6);
+    assert.equal(buf.readUInt32LE(2), 0);
+    assert.equal(writeUInt32LE(buf, MAX_U32, 2), 6);
+    assert.equal(buf.readUInt32LE(2), MAX_U32);
+    assert.deepEqual(uint32ToBuf(0), Buffer.from([0, 0, 0, 0]));
+    assert.deepEqual(uint32ToBuf(1), Buffer.from([1, 0, 0, 0]));
+    assert.deepEqual(uint32ToBuf(MAX_U32), Buffer.from([0xff, 0xff, 0xff, 0xff]));
+  });
+
+  for (const value of invalidU32) {
+    it(`rejects invalid u32 value ${value}`, () => {
+      const buf = Buffer.alloc(4);
+      assert.throws(() => writeUInt32LE(buf, value), RangeError);
+      assert.throws(() => uint32ToBuf(value), RangeError);
+    });
+  }
+
+  it("keeps narrower partitionCount limits in serializePartitionParams", () => {
+    assert.throws(() => serializePartitionParams(1, 1, 0), /Topic partition_count must be between 1 and 1000/);
+    assert.throws(() => serializePartitionParams(1, 1, 1001), /Topic partition_count must be between 1 and 1000/);
+    assert.throws(() => serializePartitionParams(1, 1, Number.NaN), RangeError);
+    assert.throws(() => serializePartitionParams(1, 1, 1.9), RangeError);
+  });
+
+  for (const value of [Number.NaN, 1.9]) {
+    it(`rejects ${value} across direct u32 wire serializers`, () => {
+      assert.throws(() => serializeIdentifier(value), RangeError);
+      assert.throws(() => serializeGetOffset(1, 1, Consumer.Single, value), RangeError);
+      assert.throws(() => serializeStoreOffset(1, 1, Consumer.Single, value, 0n), RangeError);
+      assert.throws(() => serializeDeleteOffset(1, 1, Consumer.Single, value), RangeError);
+      assert.throws(() => serializePartitioning(Partitioning.PartitionId(value)), RangeError);
+      assert.throws(() => serializePartitioning(Partitioning.MessageKey(value)), RangeError);
+      assert.throws(() => GET_CLIENT.serialize({ clientId: value }), RangeError);
+      assert.throws(
+        () => CREATE_TOPIC.serialize({ streamId: 1, name: "t", partitionCount: value, replicationFactor: 1 }),
+        RangeError,
+      );
+      assert.throws(
+        () => serializePollMessages(1, 1, Consumer.Single, 0, PollingStrategy.Next, value),
+        RangeError,
+      );
+      assert.throws(() => serializePartitionRoute(1, 1, value), RangeError);
+      assert.throws(
+        () => FETCH_MESSAGES.serialize({
+          streamId: 1,
+          topicId: 1,
+          consumer: Consumer.Single,
+          targets: [{ partitionId: 0, pollingStrategy: PollingStrategy.Next }],
+          count: value,
+          autocommit: false,
+        }),
+        RangeError,
+      );
+      assert.throws(
+        () => FETCH_MESSAGES.serialize({
+          streamId: 1,
+          topicId: 1,
+          consumer: Consumer.Single,
+          targets: [{ partitionId: value, pollingStrategy: PollingStrategy.Next }],
+          count: 1,
+          autocommit: false,
+        }),
+        RangeError,
+      );
+      assert.throws(
+        () => serializeBatchHeader({
+          partitionId: 0n,
+          baseOffset: 0n,
+          baseTimestamp: 0n,
+          originTimestamp: 0n,
+          batchLength: 0n,
+          batchChecksum: 0n,
+          messageCount: value,
+        }),
+        RangeError,
+      );
+    });
+  }
 });
