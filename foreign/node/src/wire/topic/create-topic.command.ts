@@ -15,6 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import { checkedUint32 } from '../number.utils.js';
 import type { CommandResponse } from '../../client/client.type.js';
 import { serializeIdentifier, type Id } from '../identifier.utils.js';
 import { wrapCommand } from '../command.utils.js';
@@ -301,7 +302,7 @@ export const CREATE_TOPIC = {
     }));
     options.push(...readCacheOptions({ readCacheSize, readAhead }));
     const b = Buffer.allocUnsafe(4 + 1);
-    b.writeUInt32LE(partitionCount, 0);
+    b.writeUInt32LE(checkedUint32(partitionCount), 0);
     b.writeUInt8(bName.length, 4);
 
     return Buffer.concat([

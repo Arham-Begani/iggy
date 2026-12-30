@@ -15,6 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import { checkedUint32 } from "../number.utils.js";
 import { deserializePartitionContext, PARTITION_CONTEXT_SIZE, type PartitionContext } from "../vsr/header.js";
 import { type Id } from "../identifier.utils.js";
 import { type ValueOf, reverseRecord } from "../../type.utils.js";
@@ -169,7 +170,7 @@ export const serializePollMessages = (
   const b = Buffer.allocUnsafe(14);
   b.writeUInt8(pollingStrategy.kind, 0);
   b.writeBigUInt64LE(pollingStrategy.value, 1);
-  b.writeUInt32LE(count, 9);
+  b.writeUInt32LE(checkedUint32(count), 9);
   b.writeUInt8(!!autocommit ? 1 : 0, 13);
 
   return Buffer.concat([

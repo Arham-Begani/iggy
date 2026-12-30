@@ -119,6 +119,8 @@ for (const message of polledMessages.messages) {
 await client.destroy();
 ```
 
+For `partitionId` and `options.count`, use integers from 0 through 4,294,967,295. The SDK rejects values such as `NaN` and `1.9` before sending the poll request.
+
 The poll response does not wait for the auto-commit to finish. The sample processes messages after polling, so auto-commit does not confirm that the application handled each message.
 
 ### Consumer group

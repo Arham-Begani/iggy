@@ -17,7 +17,7 @@
 
 import type { ValueOf } from '../../type.utils.js';
 import { serializeIdentifier, type Id } from '../identifier.utils.js';
-import { uint8ToBuf } from '../number.utils.js';
+import { checkedUint32, uint8ToBuf } from '../number.utils.js';
 
 /** Offset mutations always request quorum acknowledgement. */
 const ACK_QUORUM = 1;
@@ -112,7 +112,7 @@ export const serializeGetOffset = (
   const b2 = Buffer.allocUnsafe(5);
   if (partitionId !== null) {
     b2.writeUInt8(1, 0); // Flag byte: partition_id is Some
-    b2.writeUInt32LE(partitionId, 1);
+    b2.writeUInt32LE(checkedUint32(partitionId), 1);
   } else {
     b2.writeUInt8(0, 0); // Flag byte: partition_id is None
     b2.writeUInt32LE(0, 1); // Padding

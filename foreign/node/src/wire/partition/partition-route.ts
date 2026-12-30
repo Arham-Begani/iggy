@@ -15,6 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import { uint32ToBuf } from '../number.utils.js';
 import { DeserializeError } from '../error.utils.js';
 import { serializeIdentifier, type Id } from '../identifier.utils.js';
 import type { PartitionContext } from '../vsr/header.js';
@@ -87,7 +88,6 @@ export const deserializePartitionEpochRoute = (data: Buffer): PartitionRoute => 
 };
 
 export const serializePartitionRoute = (streamId: Id, topicId: Id, partitionId: number): Buffer => {
-  const partition = Buffer.alloc(4);
-  partition.writeUInt32LE(partitionId);
+  const partition = uint32ToBuf(partitionId);
   return Buffer.concat([serializeIdentifier(streamId), serializeIdentifier(topicId), partition]);
 };

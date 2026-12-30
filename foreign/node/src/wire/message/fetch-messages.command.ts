@@ -15,6 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import { checkedUint32 } from '../number.utils.js';
 import type { CommandResponse } from '../../client/client.type.js';
 import { FETCH_PROGRESS_UNCERTAIN, FetchProgressUncertainError } from '../../client/client.operation.js';
 import { COMMAND_CODE } from '../command.code.js';
@@ -198,7 +199,7 @@ export const FETCH_MESSAGES = {
     out.writeBigUInt64LE(BigInt(maxWait) * US_PER_MS, pos + FETCH_MESSAGES_FIELD.wait);
     out.writeBigUInt64LE(BigInt(requestTimeout) * US_PER_MS, pos + FETCH_MESSAGES_FIELD.requestTimeout);
     out.writeUInt32LE(minCount, pos + FETCH_MESSAGES_FIELD.minCount);
-    out.writeUInt32LE(count, pos + FETCH_MESSAGES_FIELD.count);
+    out.writeUInt32LE(checkedUint32(count), pos + FETCH_MESSAGES_FIELD.count);
     out.writeUInt32LE(maxBytes, pos + FETCH_MESSAGES_FIELD.maxBytes);
     out.writeUInt8(autocommit ? 1 : 0, pos + FETCH_MESSAGES_FIELD.autoCommit);
     out.writeUInt32LE(targets.length, pos + FETCH_MESSAGES_FIELD.targetsCount);
@@ -206,7 +207,7 @@ export const FETCH_MESSAGES = {
     for (let index = 0; index < targets.length; index += 1) {
       const { partitionId, pollingStrategy, context = EMPTY_PARTITION_CONTEXT } = targets[index];
       const targetPos = pos + index * FETCH_TARGET_SIZE;
-      out.writeUInt32LE(partitionId, targetPos + FETCH_TARGET_FIELD.partitionId);
+      out.writeUInt32LE(checkedUint32(partitionId), targetPos + FETCH_TARGET_FIELD.partitionId);
       out.writeUInt8(pollingStrategy.kind, targetPos + FETCH_TARGET_FIELD.kind);
       out.writeBigUInt64LE(pollingStrategy.value, targetPos + FETCH_TARGET_FIELD.value);
       // The server serves a partition only the bytes that it knows the

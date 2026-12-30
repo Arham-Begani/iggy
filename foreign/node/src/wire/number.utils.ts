@@ -15,6 +15,8 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import { MAX_U32 } from '../constant.js';
+
 /**
  * Converts a boolean value to a 1-byte Buffer.
  *
@@ -99,6 +101,13 @@ export const uint16ToBuf = (v: number) => {
   return b;
 }
 
+/** Buffer.writeUInt32LE silently converts NaN to zero and truncates fractions. */
+export const checkedUint32 = (value: number): number => {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_U32)
+    throw new RangeError(`Expected an integer between 0 and ${MAX_U32}, got ${value}`);
+  return value;
+};
+
 /**
  * Converts a 32-bit unsigned integer to a 4-byte Buffer in little-endian format.
  *
@@ -107,7 +116,7 @@ export const uint16ToBuf = (v: number) => {
  */
 export const uint32ToBuf = (v: number) => {
   const b = Buffer.allocUnsafe(4);
-  b.writeUInt32LE(v);
+  b.writeUInt32LE(checkedUint32(v));
   return b;
 }
 

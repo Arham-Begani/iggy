@@ -15,6 +15,7 @@
 // specific language governing permissions and limitations
 // under the License.
 
+import { uint32ToBuf } from '../number.utils.js';
 import type { CommandResponse } from '../../client/client.type.js';
 import { deserializeClientDetails, type ClientDetails } from './client.utils.js';
 import { wrapCommand } from '../command.utils.js';
@@ -29,9 +30,7 @@ export const GET_CLIENT = {
   code: COMMAND_CODE.GetClient,
 
   serialize: ({ clientId }: GetClient): Buffer => {
-    const b = Buffer.alloc(4);
-    b.writeUInt32LE(clientId);
-    return b;
+    return uint32ToBuf(clientId);
   },
 
   deserialize: (r: CommandResponse) => {
